@@ -43,7 +43,7 @@ public class User extends Storable {
 	public int hashCode() {
 		final int prime = 31;
 		int result = super.hashCode();
-		result = prime * result + ((bidsBadeSet == null) ? 0 : bidsBadeSet.hashCode());
+		result = prime * result + ((bidsPlacedSet == null) ? 0 : bidsPlacedSet.hashCode());
 		result = prime * result + ((lotsCreatedSet == null) ? 0 : lotsCreatedSet.hashCode());
 		result = prime * result + ((username == null) ? 0 : username.hashCode());
 		return result;
@@ -58,10 +58,10 @@ public class User extends Storable {
 		if (getClass() != obj.getClass())
 			return false;
 		User other = (User) obj;
-		if (bidsBadeSet == null) {
-			if (other.bidsBadeSet != null)
+		if (bidsPlacedSet == null) {
+			if (other.bidsPlacedSet != null)
 				return false;
-		} else if (!bidsBadeSet.equals(other.bidsBadeSet))
+		} else if (!bidsPlacedSet.equals(other.bidsPlacedSet))
 			return false;
 		if (lotsCreatedSet == null) {
 			if (other.lotsCreatedSet != null)
@@ -79,15 +79,15 @@ public class User extends Storable {
 	public User(UserBuilder userBuilder) {
 		this.username = userBuilder.username;
 		this.lotsCreatedSet = userBuilder.lotsCreatedSet;// lot builder has already done the sync work
-		this.bidsBadeSet = userBuilder.bidsBadeSet;
+		this.bidsPlacedSet = userBuilder.bidsPlacedSet;
 		this.password = userBuilder.password;
-	}
+	}	
 
-	public User(Long id, String username, Set<Lot> lotsCreatedSet, Set<Bid> bidsBadeSet, char[] password) {
+	public User(Long id, String username, Set<Lot> lotsCreatedSet, Set<Bid> bidsPlacedSet, char[] password) {
 		this.id = id;
 		this.username = username;
 		this.lotsCreatedSet = Collections.synchronizedSet(new HashSet<Lot>(lotsCreatedSet));
-		this.bidsBadeSet = Collections.synchronizedSet(new HashSet<Bid>(bidsBadeSet));
+		this.bidsPlacedSet = Collections.synchronizedSet(new HashSet<Bid>(bidsPlacedSet));
 		this.password = password;
 	}
 	@Column(name = "password")
@@ -103,18 +103,18 @@ public class User extends Storable {
 	private Set<Lot> lotsCreatedSet = Collections.synchronizedSet(new HashSet<Lot>());
 
 	@JsonManagedReference(value = "bidOnUser")
-	@JsonProperty("bidsBadeSet")
+	@JsonProperty("bidsPlacedSet")
 	@OneToMany(fetch = FetchType.LAZY, mappedBy = "bidder", // variable in Bid class - that links a user to their bid
 			cascade = CascadeType.ALL)
 	@Getter(AccessLevel.NONE)
-	private Set<Bid> bidsBadeSet = Collections.synchronizedSet(new HashSet<Bid>());
+	private Set<Bid> bidsPlacedSet = Collections.synchronizedSet(new HashSet<Bid>());
 
 	public boolean addLotToSet(Lot lot) {
 		return lotsCreatedSet.add(lot);
 	}
 
 	public boolean addBidToSet(Bid bid) {
-		return bidsBadeSet.add(bid);
+		return bidsPlacedSet.add(bid);
 	}
 
 	@JsonCreator
@@ -136,7 +136,7 @@ public class User extends Storable {
 
 		private String username;
 		private Set<Lot> lotsCreatedSet;
-		private Set<Bid> bidsBadeSet;
+		private Set<Bid> bidsPlacedSet;
 		private char[] password; 
 
 		public UserBuilder(String username, String password) {
@@ -149,8 +149,8 @@ public class User extends Storable {
 			return this;
 		}
 
-		public UserBuilder bidsCreated(Set<Bid> bidsBadeSet) {
-			this.bidsBadeSet = Collections.synchronizedSet(new HashSet<Bid>(bidsBadeSet));
+		public UserBuilder bidsPlaced(Set<Bid> bidsPlacedSet) {
+			this.bidsPlacedSet = Collections.synchronizedSet(new HashSet<Bid>(bidsPlacedSet));
 			return this;
 		}
 

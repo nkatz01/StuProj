@@ -18,12 +18,12 @@ public class TestUserService {
 	@Bean
 	public User getMeSimpleUser() {
 		return new User.UserBuilder(genRandString(7, false), genRandString(8, true)).lotsCreated(new HashSet<Lot>())
-				.bidsCreated(new HashSet<Bid>()).build();
+				.bidsPlaced(new HashSet<Bid>()).build();
 	}
 
 	public User getMeSimpleBidder() {
 		return new User.UserBuilder(genRandString(7, false), genRandString(8, true)).lotsCreated(new HashSet<Lot>())
-				.bidsCreated(new HashSet<Bid>()).build();
+				.bidsPlaced(new HashSet<Bid>()).build();
 	}
 	
 	/**
