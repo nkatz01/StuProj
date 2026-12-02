@@ -14,15 +14,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
@@ -515,38 +513,42 @@ public class UnitTests {
 	}
 
 	@Test
-	void addMultipileUniqueLots_toSetInUser_inMultipleThreadsPassess() throws InterruptedException, ExecutionException {
-		User user = testUserService.getMeSimpleUser();
-		int threads = 10;
-		ExecutorService service = Executors.newFixedThreadPool(threads);
-		CountDownLatch latch = new CountDownLatch(1);
-		AtomicBoolean running = new AtomicBoolean();// shared boolean among threads
-		AtomicInteger overlaps = new AtomicInteger();// shared integer counter among threads
-		Collection<Future<Boolean>> futures = new ArrayList<>(threads);// will store the bools returned after calling
-																		// add
-		for (int t = 0; t < threads; ++t) {
-			final Lot lot = testLotService.getMeSimpleLot();
-			futures.add(service.submit(() -> {
-				latch.await();// instructs all the threads to wait here for the latch.coundDown signal, to
-								// force overlapment
-				if (running.get()) {// will be true if other thread is running at the same time (because of line
-									// 400)
-					overlaps.incrementAndGet();// this thread indicating that other thread is overlapping its work
-				}
-				running.set(true);
-				boolean bool = user.addLotToSet(lot);// we need to assure overlapment as this naturally takes too little
-														// time
-				running.set(false);
-				return bool;// value returned from calling add
-			}));
+	void addingLotsFromManyThreadsAtOnce_losesNone() throws Exception {
+	    User user = testUserService.getMeSimpleUser();
+	    int threads = 8;
+	    int lotsPerThread = 1_000;
 
-		}
-		latch.countDown();// opens the latch so that all threads start together
-		for (Future<Boolean> f : futures) {
-			assertTrue(f.get().equals(true));// assure each add was successful
-		}
-		assertTrue(overlaps.get() > 0);
-		assertTrue(user.getNumberOfLots() == 10);// assure lotsCreatedSet contains 10 lots
+	    // ARRANGE: build every lot first, one list per thread
+	    List<List<Lot>> lotsForEachThread = new ArrayList<>();
+	    for (int t = 0; t < threads; t++) {
+	        List<Lot> lots = new ArrayList<>();
+	        for (int i = 0; i < lotsPerThread; i++)
+	            lots.add(testLotService.getMeSimpleLot());
+	        lotsForEachThread.add(lots);
+	    }
+
+	    // ACT: all threads wait at the latch, then add their lots together
+	    ExecutorService pool = Executors.newFixedThreadPool(threads);
+	    CountDownLatch startSignal = new CountDownLatch(1);
+	    List<Future<?>> results = new ArrayList<>();
+	    for (List<Lot> lots : lotsForEachThread) {
+	        results.add(pool.submit(() -> {
+	            startSignal.await();
+	            for (Lot lot : lots)
+	                user.addLotToSet(lot);
+	            return null;
+	        }));
+	    }
+	    startSignal.countDown();
+	    try {
+	        for (Future<?> f : results)
+	            f.get(10, TimeUnit.SECONDS);
+	    } finally {
+	        pool.shutdownNow();
+	    }
+
+	    // ASSERT: nothing was lost
+	    assertEquals(threads * lotsPerThread, user.getNumberOfLots());
 	}
 
 }
