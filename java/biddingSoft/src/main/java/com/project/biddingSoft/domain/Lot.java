@@ -63,19 +63,19 @@ import lombok.ToString;
 @Getter
 public class Lot extends Storable {
 
-	@Transient 
+	@Transient
 	@JsonIgnore
 	public static final String ANSI_RED = "\u001B[31m";
-	@Transient 
+	@Transient
 	@JsonIgnore
 	public static final String ANSI_RESET = "\u001B[0m";
-	@Transient 
+	@Transient
 	@JsonIgnore
 	private static final Logger logger = LoggerFactory.getLogger(Lot.class);
 	@Getter
 	@Autowired
 	@Transient
-	public  static ExceptionsCreateor bidSoftExcepFactory;
+	public static ExceptionsCreateor bidSoftExcepFactory;
 
 	@Autowired
 	@Qualifier("BiddingSoftExceptionsFactory")
@@ -85,27 +85,27 @@ public class Lot extends Storable {
 
 	@JsonManagedReference(value = "bidOnLot")
 	@JsonProperty("bidSet")
-	@OneToMany(fetch = FetchType.LAZY, mappedBy = "lot", cascade = CascadeType.ALL) // variable in Bid class - that links bid to its lot
+	@OneToMany(fetch = FetchType.LAZY, mappedBy = "lot", cascade = CascadeType.ALL) // variable in Bid class - that
+																					// links bid to its lot
 	private Set<Bid> bidSet = Collections.synchronizedSet(new HashSet<Bid>());
-	
+
 	@ToString.Exclude
 	@JsonBackReference(value = "lotOnUser")
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
 	@JsonProperty("user")
 	private User user;
-	
+
 	@JsonProperty("startingPrice")
 	@Value("${Lot.startingPrice}")
 	private double startingPrice;
-	
+
 	@Value("${Lot.biddingIncrement}")
 	@JsonProperty("biddingIncrement")
 	private double biddingIncrement;
 	@Setter(AccessLevel.NONE)
 	@Column(nullable = true)
-	private double highestBid = startingPrice>0.0 ? startingPrice - biddingIncrement :  startingPrice;
-	
+	private double highestBid;   // 0 until the first bid
 	@Value("${Lot.title}")
 	@JsonProperty("title")
 	public String title;
@@ -122,7 +122,6 @@ public class Lot extends Storable {
 	@Value("${Lot.reservePrice}")
 	@Column(nullable = true)
 	private double reservePrice;
-
 
 	@JsonProperty("startTime")
 	@Column(nullable = false)
@@ -188,43 +187,51 @@ public class Lot extends Storable {
 
 	public Optional<Lot> placeBid(Bid bid) {
 		Objects.requireNonNull(bid);
-		bid.setAmount((((int)(bid.getAmount() /  biddingIncrement))* biddingIncrement));//in a real application we'd want to relate back to the bidder the modified amount
+		bid.setAmount((((int) (bid.getAmount() / biddingIncrement)) * biddingIncrement));// in a real application we'd
+																							// want to relate back to
+																							// the bidder the modified
+																							// amount
 		if (bid.getBidder().equals(this.user))
 			throw bidSoftExcepFactory.new BidderOwnsLot();
-		//if bidder bids against themselves and bid amount is higher than highestBid and lower than pendingAutoBid (if there's one)
-		else if (leadingBidder!=null && leadingBidder.equals(bid.getBidder()) && (bid.getAmount()> highestBid && (pendingAutoBid!=null && bid.getAmount()<= pendingAutoBid.getAmount())) )
+		// if bidder bids against themselves and bid amount is higher than highestBid
+		// and lower than pendingAutoBid (if there's one)
+		else if (leadingBidder != null && leadingBidder.equals(bid.getBidder()) && (bid.getAmount() > highestBid
+				&& (pendingAutoBid != null && bid.getAmount() <= pendingAutoBid.getAmount())))
 			throw bidSoftExcepFactory.new AlreadyLeadingBidder();
 
 		try {
-			//takes care of checking the timings, assuring bid is higher or equal to at least one biddingIncrement,
-			//and startingPrice (if there is one), and adding bid to bidList.
+			// takes care of checking the timings, assuring bid is higher or equal to at
+			// least one biddingIncrement,
+			// and startingPrice (if there is one), and adding bid to bidList.
 			addBid(bid);
 
 			if (pendingAutoBid == null) {
-				highestBid += biddingIncrement;
-				 	if (bid.getAmount() > highestBid)//if bid was more than one increment than previous bid
-				 		pendingAutoBid = bid;
+				if (highestBid == 0.0 && startingPrice > 0.0)
+					highestBid = startingPrice; // first bid on a lot with a starting price
+				else
+					highestBid += biddingIncrement;
+				if (bid.getAmount() > highestBid)// if bid was more than one increment than previous bid
+					pendingAutoBid = bid;
 				leadingBidder = bid.getBidder();
-			} else {//there's already an pendingAutoBid in place
-				if (bid.getAmount() < pendingAutoBid.getAmount()) 
+			} else {// there's already an pendingAutoBid in place
+				if (bid.getAmount() < pendingAutoBid.getAmount())
 					highestBid = bid.getAmount() + biddingIncrement;
 				else if (bid.getAmount() == pendingAutoBid.getAmount()) {
 					highestBid = pendingAutoBid.getAmount();
 					pendingAutoBid = null;
-					logger.info(ANSI_RED + "Your bid was accepted but equals an existing autobid" +ANSI_RESET);
-					
-				} else {//bid amount is higher than pendingAutoBid
-					if(leadingBidder.equals(bid.getBidder()))
-						logger.info(ANSI_RED+ "Your increased pending auto bid has been accepted" + ANSI_RESET );
+					logger.info(ANSI_RED + "Your bid was accepted but equals an existing autobid" + ANSI_RESET);
+
+				} else {// bid amount is higher than pendingAutoBid
+					if (leadingBidder.equals(bid.getBidder()))
+						logger.info(ANSI_RED + "Your increased pending auto bid has been accepted" + ANSI_RESET);
 					else
 						highestBid = pendingAutoBid.getAmount() + biddingIncrement;
 					leadingBidder = bid.getBidder();
 					if (bid.getAmount() <= highestBid)
 						pendingAutoBid = null;
-					else 
+					else
 						pendingAutoBid = bid;
-					
-						
+
 				}
 			}
 
@@ -236,31 +243,26 @@ public class Lot extends Storable {
 			return Optional.empty();
 		}
 
-		return Optional.of(this);//in order to allow one to use placeBid() in a 'chained' fashion
+		return Optional.of(this);// in order to allow one to use placeBid() in a 'chained' fashion
 
 	}
-	
-	
+
 	private void addBid(Bid bid) {
 		Instant now = Instant.now(clock);
 		try {
 			checkBidHighEnough(bid);
-			
-		
-		if (!hasLotExpired(now))
-			bidSet.add(bid);
-		else
-			throw bidSoftExcepFactory.new LotHasEndedException();
 
-		if (isInTriggerPeriod(now))
-			extendedEndtime = extendedEndtime.plus(autoExtendDuration);
-		}
-		 catch (ExceptionsCreateor.BidTooLow e) {
+			if (!hasLotExpired(now))
+				bidSet.add(bid);
+			else
+				throw bidSoftExcepFactory.new LotHasEndedException();
+
+			if (isInTriggerPeriod(now))
+				extendedEndtime = extendedEndtime.plus(autoExtendDuration);
+		} catch (ExceptionsCreateor.BidTooLow e) {
 			throw e;
 		}
 	}
-
-
 
 	private boolean isInTriggerPeriod(Instant now) {
 		return now.compareTo(extendedEndtime) < 0 && now.compareTo(extendedEndtime.minus(triggerDuration)) >= 0;
@@ -279,15 +281,14 @@ public class Lot extends Storable {
 				// is lower than 1 increment
 			if (startingPrice > 0.0 && bid.getAmount() < (startingPrice))
 				throw bidSoftExcepFactory.new BidTooLow(startingPrice);
-			else if (startingPrice == 0.0 && (bid.getAmount() <  biddingIncrement))
-				throw bidSoftExcepFactory.new BidTooLow(bid.getAmount() , biddingIncrement);
+			else if (startingPrice == 0.0 && (bid.getAmount() < biddingIncrement))
+				throw bidSoftExcepFactory.new BidTooLow(bid.getAmount(), biddingIncrement);
 			else
 				isHihger = true;
 
 		}
 		if (!isHihger)
-			throw bidSoftExcepFactory.new BidTooLow(bid.getAmount(), highestBid , biddingIncrement);
-		
+			throw bidSoftExcepFactory.new BidTooLow(bid.getAmount(), highestBid, biddingIncrement);
 
 	}
 
@@ -301,7 +302,8 @@ public class Lot extends Storable {
 
 	/**
 	 * @param index
-	 * @return the bid found at the position of index in the iterator based on the set
+	 * @return the bid found at the position of index in the iterator based on the
+	 *         set
 	 */
 	public Bid getBid(int index) {
 		Iterator<Bid> iter = bidSet.iterator();
@@ -328,7 +330,6 @@ public class Lot extends Storable {
 
 	public final static class LotBuilder {
 
-		
 		private ZoneId ZONE;
 		private User user;
 		private String title;
@@ -402,6 +403,7 @@ public class Lot extends Storable {
 		}
 
 	}
+
 	@Override
 	public int hashCode() {
 		final int prime = 31;

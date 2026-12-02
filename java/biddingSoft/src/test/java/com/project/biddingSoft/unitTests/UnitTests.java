@@ -302,7 +302,14 @@ public class UnitTests {
 		assertTrue(lot.getHighestBid() == 0.0);
 		assertTrue(lot.placeBid(testBidService.getTwoIncrBid(lot)).get().getHighestBid() == lot.getStartingPrice());
 	}
-
+	
+	@Test
+	void firstBid_onLotWithStartingPriceAboveOneIncr_setsHighestBidToStartingPrice() {
+	    Lot lot = testLotService.getMeLotWithStrtingPrice(10.0);      // increment is £5
+	    lot.placeBid(testBidService.getArbitraryAmountBid(lot, 10.0));
+	    assertEquals(10.0, lot.getHighestBid());
+	}
+	
 	@Test
 	void placeBid_higherThanCurrentHighestBid_changesLeadingBidder() {
 		Lot lot = testLotService.getMeSimpleLot();
