@@ -244,8 +244,7 @@ public class UnitTests {
 		FieldUtils.writeDeclaredField(lot, "clock",
 				Clock.fixed(endTime.minus(Duration.ofSeconds(121)), ZoneId.systemDefault()), true);
 		lot.placeBid(testBidService.getOneIncrBid(lot));
-		assertTrue(lot.getEndTime().compareTo(endTime) == 0);
-
+		assertEquals(endTime, lot.getExtendedEndtime());
 	}
 
 	@Test
