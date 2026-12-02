@@ -28,12 +28,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.junit.internal.TextListener;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.TestMethodOrder;
-import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.platform.runner.JUnitPlatform;
 import org.junit.platform.suite.api.SelectClasses;
 import org.junit.runner.JUnitCore;
@@ -47,6 +47,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.client.RestTemplate;
 import org.testcontainers.shaded.org.apache.commons.lang.reflect.FieldUtils;
 
@@ -61,7 +62,6 @@ import com.project.biddingSoft.domain.Bid;
 import com.project.biddingSoft.domain.Lot;
 import com.project.biddingSoft.domain.Storable;
 import com.project.biddingSoft.domain.User;
-import com.project.biddingSoft.testServices.TestStorableService;
 import com.project.biddingSoft.testServices.TestBidService;
 import com.project.biddingSoft.testServices.TestLotService;
 import com.project.biddingSoft.testServices.TestUserService;
@@ -69,6 +69,7 @@ import com.project.biddingSoft.unitTests.UnitTests;
 
 @TestMethodOrder(OrderAnnotation.class)
 @TestInstance(Lifecycle.PER_CLASS)
+@ActiveProfiles("test")
 @RunWith(JUnitPlatform.class)
 
 @SelectClasses({ BiddingSoftwareApplicationIntegTests.class, UnitTests.class })
@@ -120,15 +121,12 @@ class BiddingSoftwareApplicationIntegTests {
 	void removeAllTables() {
 		EntityManager entityManager = entityManagerFactory.createEntityManager();
 		entityManager.getTransaction().begin();
-		entityManager.createNativeQuery("SET FOREIGN_KEY_CHECKS = 0;").executeUpdate();
-		entityManager.createNativeQuery("TRUNCATE TABLE bid;").executeUpdate();
-		entityManager.createNativeQuery("TRUNCATE TABLE lot;").executeUpdate();
-		entityManager.createNativeQuery("TRUNCATE TABLE user;").executeUpdate();
-		entityManager.createNativeQuery("TRUNCATE TABLE storable;").executeUpdate();
-		entityManager.createNativeQuery("SET FOREIGN_KEY_CHECKS = 1;").executeUpdate();
-		entityManager.createNativeQuery("SET SQL_SAFE_UPDATES = 0;").executeUpdate();
-		entityManager.createNativeQuery("UPDATE  biddingsoft.hibernate_sequence SET next_val = 1;").executeUpdate();
-		entityManager.createNativeQuery("SET SQL_SAFE_UPDATES = 1;").executeUpdate();
+		entityManager.createNativeQuery("SET REFERENTIAL_INTEGRITY FALSE").executeUpdate();
+		entityManager.createNativeQuery("TRUNCATE TABLE bid").executeUpdate();
+		entityManager.createNativeQuery("TRUNCATE TABLE lot").executeUpdate();
+		entityManager.createNativeQuery("TRUNCATE TABLE user").executeUpdate();
+		entityManager.createNativeQuery("TRUNCATE TABLE storable").executeUpdate();
+		entityManager.createNativeQuery("SET REFERENTIAL_INTEGRITY TRUE").executeUpdate();
 		
 		entityManager.flush();
 		entityManager.getTransaction().commit();
