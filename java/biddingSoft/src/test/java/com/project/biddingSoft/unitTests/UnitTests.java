@@ -387,25 +387,25 @@ public class UnitTests {
 	}
 
 	@Test
-	void bidAgainstSelf_thatIsEqual_oneIncrMoreThanPrevBid_isAccepted() {
-		Bid bid1 = testBidService.getOneIncrBidAndPlace();
-		Lot lot = bid1.getLot();
-		Bid bid2 = testBidService.getBidBumpedUpByOneIncrMore(lot, bid1, bid1.getBidder());
-
-		lot.placeBid(bid2);
-		assertTrue(lot.getHighestBid() == bid2.getAmount());
-		assertThrows(ExceptionsCreateor.AutobidNotSet.class, () -> {
-			lot.getPendingAutoBid();
-		});
+	void bidAgainstSelf_oneIncrMoreThanPrevBid_becomesAutobid_priceUnchanged() {
+	    Bid bid1 = testBidService.getOneIncrBidAndPlace();
+	    Lot lot = bid1.getLot();
+	    double priceBefore = lot.getHighestBid();
+	    Bid bid2 = testBidService.getBidBumpedUpByOneIncrMore(lot, bid1, bid1.getBidder());
+	    lot.placeBid(bid2);
+	    assertEquals(priceBefore, lot.getHighestBid());
+	    assertEquals(bid2.getAmount(), lot.getPendingAutoBid().getAmount());
 	}
 
 	@Test
-	void bidAgainstSelf_thatIsAbove_oneIncrMoreThanPrevBid_becomesAutobid() {
-		Bid bid1 = testBidService.getOneIncrBidAndPlace();
-		Lot lot = bid1.getLot();
-		Bid bid2 = testBidService.getBidBumpedUpByTwoIncrMore(lot, bid1, bid1.getBidder());
-		lot.placeBid(bid2);
-		assertTrue(lot.getPendingAutoBid().getAmount() == bid2.getAmount());
+	void bidAgainstSelf_twoIncrMoreThanPrevBid_becomesAutobid_priceUnchanged() {
+	    Bid bid1 = testBidService.getOneIncrBidAndPlace();
+	    Lot lot = bid1.getLot();
+	    double priceBefore = lot.getHighestBid();
+	    Bid bid2 = testBidService.getBidBumpedUpByTwoIncrMore(lot, bid1, bid1.getBidder());
+	    lot.placeBid(bid2);
+	    assertEquals(priceBefore, lot.getHighestBid());
+	    assertEquals(bid2.getAmount(), lot.getPendingAutoBid().getAmount());
 	}
 
 	@Test

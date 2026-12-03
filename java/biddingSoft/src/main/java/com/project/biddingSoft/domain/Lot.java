@@ -206,13 +206,17 @@ public class Lot extends Storable {
 			addBid(bid);
 
 			if (pendingAutoBid == null) {
-				if (highestBid == 0.0 && startingPrice > 0.0)
-					highestBid = startingPrice; // first bid on a lot with a starting price
-				else
-					highestBid += biddingIncrement;
-				if (bid.getAmount() > highestBid)// if bid was more than one increment than previous bid
-					pendingAutoBid = bid;
-				leadingBidder = bid.getBidder();
+				if (leadingBidder != null && leadingBidder.equals(bid.getBidder())) {
+					pendingAutoBid = bid; // leader raising their own max: price unchanged
+				} else {
+					if (highestBid == 0.0 && startingPrice > 0.0)
+						highestBid = startingPrice; // first bid on a lot with a starting price
+					else
+						highestBid += biddingIncrement;
+					if (bid.getAmount() > highestBid) // bid more than one increment above: becomes the auto-bid
+						pendingAutoBid = bid;
+					leadingBidder = bid.getBidder();
+				}
 			} else {// there's already an pendingAutoBid in place
 				if (bid.getAmount() < pendingAutoBid.getAmount())
 					highestBid = bid.getAmount() + biddingIncrement;
