@@ -69,7 +69,8 @@ public abstract class Storable  {
 	@Setter(AccessLevel.NONE)
 	protected Long id;	
 
-	@NaturalId(mutable = true)
+	@NaturalId
+	@Setter(AccessLevel.NONE)
 	protected UUID businessId = new UUID(StorableService.get64MostSignificantBitsForVersion1(), StorableService.get64LeastSignificantBitsForVersion1());
 
 	 

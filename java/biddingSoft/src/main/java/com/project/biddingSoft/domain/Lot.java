@@ -10,7 +10,6 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -41,9 +40,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.project.biddingSoft.BiddingSoftwareApplication;
 import com.project.biddingSoft.service.ExceptionsCreateor;
-import com.project.biddingSoft.service.ExceptionsCreateor.AutobidNotSet;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -408,112 +405,5 @@ public class Lot extends Storable {
 
 	}
 
-	@Override
-	public int hashCode() {
-		final int prime = 31;
-		int result = super.hashCode();
-		result = prime * result + ((ZONE == null) ? 0 : ZONE.hashCode());
-		result = prime * result + ((autoExtendDuration == null) ? 0 : autoExtendDuration.hashCode());
-		result = prime * result + ((bidSet == null) ? 0 : bidSet.hashCode());
-		long temp;
-		temp = Double.doubleToLongBits(biddingIncrement);
-		result = prime * result + (int) (temp ^ (temp >>> 32));
-		result = prime * result + ((clock == null) ? 0 : clock.hashCode());
-		result = prime * result + ((description == null) ? 0 : description.hashCode());
-		result = prime * result + ((endTime == null) ? 0 : endTime.hashCode());
-		result = prime * result + ((extendedEndtime == null) ? 0 : extendedEndtime.hashCode());
-		temp = Double.doubleToLongBits(highestBid);
-		result = prime * result + (int) (temp ^ (temp >>> 32));
-		result = prime * result + ((leadingBidder == null) ? 0 : leadingBidder.hashCode());
-		result = prime * result + ((pendingAutoBid == null) ? 0 : pendingAutoBid.hashCode());
-		temp = Double.doubleToLongBits(reservePrice);
-		result = prime * result + (int) (temp ^ (temp >>> 32));
-		result = prime * result + ((startTime == null) ? 0 : startTime.hashCode());
-		temp = Double.doubleToLongBits(startingPrice);
-		result = prime * result + (int) (temp ^ (temp >>> 32));
-		result = prime * result + ((title == null) ? 0 : title.hashCode());
-		result = prime * result + ((triggerDuration == null) ? 0 : triggerDuration.hashCode());
-		return result;
-	}
-
-	@Override
-	public boolean equals(Object obj) {
-		if (this == obj)
-			return true;
-		if (!super.equals(obj))
-			return false;
-		if (getClass() != obj.getClass())
-			return false;
-		Lot other = (Lot) obj;
-		if (ZONE == null) {
-			if (other.ZONE != null)
-				return false;
-		} else if (!ZONE.equals(other.ZONE))
-			return false;
-		if (autoExtendDuration == null) {
-			if (other.autoExtendDuration != null)
-				return false;
-		} else if (!autoExtendDuration.equals(other.autoExtendDuration))
-			return false;
-		if (bidSet == null) {
-			if (other.bidSet != null)
-				return false;
-		} else if (!bidSet.equals(other.bidSet))
-			return false;
-		if (Double.doubleToLongBits(biddingIncrement) != Double.doubleToLongBits(other.biddingIncrement))
-			return false;
-		if (clock == null) {
-			if (other.clock != null)
-				return false;
-		} else if (!clock.equals(other.clock))
-			return false;
-		if (description == null) {
-			if (other.description != null)
-				return false;
-		} else if (!description.equals(other.description))
-			return false;
-		if (endTime == null) {
-			if (other.endTime != null)
-				return false;
-		} else if (!endTime.equals(other.endTime))
-			return false;
-		if (extendedEndtime == null) {
-			if (other.extendedEndtime != null)
-				return false;
-		} else if (!extendedEndtime.equals(other.extendedEndtime))
-			return false;
-		if (Double.doubleToLongBits(highestBid) != Double.doubleToLongBits(other.highestBid))
-			return false;
-		if (leadingBidder == null) {
-			if (other.leadingBidder != null)
-				return false;
-		} else if (!leadingBidder.equals(other.leadingBidder))
-			return false;
-		if (pendingAutoBid == null) {
-			if (other.pendingAutoBid != null)
-				return false;
-		} else if (!pendingAutoBid.equals(other.pendingAutoBid))
-			return false;
-		if (Double.doubleToLongBits(reservePrice) != Double.doubleToLongBits(other.reservePrice))
-			return false;
-		if (startTime == null) {
-			if (other.startTime != null)
-				return false;
-		} else if (!startTime.equals(other.startTime))
-			return false;
-		if (Double.doubleToLongBits(startingPrice) != Double.doubleToLongBits(other.startingPrice))
-			return false;
-		if (title == null) {
-			if (other.title != null)
-				return false;
-		} else if (!title.equals(other.title))
-			return false;
-		if (triggerDuration == null) {
-			if (other.triggerDuration != null)
-				return false;
-		} else if (!triggerDuration.equals(other.triggerDuration))
-			return false;
-		return true;
-	}
 
 }

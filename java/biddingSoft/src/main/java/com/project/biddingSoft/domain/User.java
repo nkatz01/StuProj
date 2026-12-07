@@ -14,6 +14,7 @@ import javax.persistence.Entity;
 import javax.persistence.FetchType;
 import javax.persistence.OneToMany;
 import javax.persistence.PrimaryKeyJoinColumn;
+
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -38,43 +39,6 @@ import lombok.ToString;
 @PrimaryKeyJoinColumn(name = "id")
 @DiscriminatorValue("User")
 public class User extends Storable {
-
-	@Override
-	public int hashCode() {
-		final int prime = 31;
-		int result = super.hashCode();
-		result = prime * result + ((bidsPlacedSet == null) ? 0 : bidsPlacedSet.hashCode());
-		result = prime * result + ((lotsCreatedSet == null) ? 0 : lotsCreatedSet.hashCode());
-		result = prime * result + ((username == null) ? 0 : username.hashCode());
-		return result;
-	}
-
-	@Override
-	public boolean equals(Object obj) {
-		if (this == obj)
-			return true;
-		if (!super.equals(obj))
-			return false;
-		if (getClass() != obj.getClass())
-			return false;
-		User other = (User) obj;
-		if (bidsPlacedSet == null) {
-			if (other.bidsPlacedSet != null)
-				return false;
-		} else if (!bidsPlacedSet.equals(other.bidsPlacedSet))
-			return false;
-		if (lotsCreatedSet == null) {
-			if (other.lotsCreatedSet != null)
-				return false;
-		} else if (!lotsCreatedSet.equals(other.lotsCreatedSet))
-			return false;
-		if (username == null) {
-			if (other.username != null)
-				return false;
-		} else if (!username.equals(other.username))
-			return false;
-		return true;
-	}
 
 	public User(UserBuilder userBuilder) {
 		this.username = userBuilder.username;

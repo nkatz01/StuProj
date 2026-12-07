@@ -112,6 +112,15 @@ public class UnitTests {
 	}
 
 	@Test
+	void lotStaysFindableInSellersSet_afterABid() {
+	    Lot lot = testLotService.getMeSimpleLot();
+	    User seller = lot.getUser();
+	    assertTrue(seller.createdLotscontainsLot(lot));     // found before the bid
+	    lot.placeBid(testBidService.getOneIncrBid(lot));
+	    assertTrue(seller.createdLotscontainsLot(lot));     // still found after the bid
+	}
+	
+	@Test
 	void testThatCallingEquals_andHashCode_doesntThrowStackOverFlow() {
 		User user = testUserService.getMeSimpleUser();
 		assertTrue(user.equals(user));
