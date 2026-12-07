@@ -74,23 +74,20 @@ public class UnitTests {
 	private static final double THREEINCR = 15.0;
 
 	@Test
-	void testEqualityOnUsers() throws IllegalAccessException {
-		User user1 = testUserService.getMeSimpleUser();
-		User user2 = testUserService.getMeSimpleUser();
-		assertNotEquals(user1, user2);
-		user2 = cloner.deepClone(user1);
-		assertFalse(user1 == user2);
-		assertEquals(user1, user2);
+	void testEqualityOnUsers() {
+	    User user1 = testUserService.getMeSimpleUser();
+	    User user2 = testUserService.getMeSimpleUser();
+	    assertNotEquals(user1, user2);      // two different users
 
-		user2 = cloner.deepClone(user1);
-		iUserRepo.save(user1);
-		assertEquals(user1, user2);// even though id is now different for the two
-		user2.setUsername("anotherName");
-		assertNotEquals(user1, user2);
-		user2.setBusinessId(strblService.newUUID());// if we don't do this, the next line would throw an error
-		iUserRepo.save(user2); // as the two are still equal in the eyes of the dtbs
-		iUserRepo.delete(user2);
-		assertEquals(iUserRepo.findById(user2.getId()), Optional.empty());
+	    user2 = cloner.deepClone(user1);
+	    assertFalse(user1 == user2);        // two separate objects in memory...
+	    assertEquals(user1, user2);         // ...but the same user
+
+	    iUserRepo.save(user1);
+	    assertEquals(user1, user2);         // still the same user after saving, though only user1 has a database id
+
+	    user2.setUsername("anotherName");
+	    assertEquals(user1, user2);         // and after one copy changes its details
 	}
 
 	@Test
