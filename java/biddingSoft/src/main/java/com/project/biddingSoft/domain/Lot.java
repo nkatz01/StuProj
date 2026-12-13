@@ -241,6 +241,26 @@ public class Lot extends Storable {
 
 	}
 
+	@JsonIgnore
+	public Optional<User> getWinner() {
+	    if (!hasLotExpired(Instant.now(clock)) || leadingBidder == null)
+	        return Optional.empty();
+	    if (leadersMaximum() < reservePrice)
+	        return Optional.empty();
+	    return Optional.of(leadingBidder);
+	}
+
+	@JsonIgnore
+	public Optional<Double> getSalePrice() {
+	    if (getWinner().isEmpty())
+	        return Optional.empty();
+	    return Optional.of(Math.max(highestBid, reservePrice));
+	}
+
+	private double leadersMaximum() {
+	    return pendingAutoBid != null ? pendingAutoBid.getAmount() : highestBid;
+	}
+	
 	private void addBid(Bid bid) {
 		Instant now = Instant.now(clock);
 		if (!hasLotStarted(now))

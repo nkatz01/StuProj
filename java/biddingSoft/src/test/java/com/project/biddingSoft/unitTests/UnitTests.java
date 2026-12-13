@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
@@ -73,6 +74,20 @@ public class UnitTests {
 	private static final double TWOINCR = 10.0;
 	private static final double THREEINCR = 15.0;
 
+	private Lot lotWithReserve(double reservePrice) {
+	    return new Lot.LotBuilder(new HashSet<Bid>())
+	            .user(testUserService.getMeSimpleUser())
+	            .endTime(Instant.now().plus(Duration.ofDays(1)))
+	            .triggerDuration(Duration.ofMinutes(2)).autoExtendDuration(Duration.ofMinutes(5))
+	            .timeZone(ZoneId.systemDefault()).biddingIncrement(5.0)
+	            .reservePrice(reservePrice).build();
+	}
+
+	private void moveClockPastEnd(Lot lot) throws IllegalAccessException {
+	    FieldUtils.writeDeclaredField(lot, "clock",
+	            Clock.fixed(lot.getExtendedEndtime().plusSeconds(1), ZoneId.systemDefault()), true);
+	}
+	
 	@Test
 	void testEqualityOnUsers() {
 	    User user1 = testUserService.getMeSimpleUser();
@@ -540,6 +555,66 @@ public class UnitTests {
 		assertEquals(lot.getLeadingBidder(), newBid.getBidder());
 		assertEquals(newBid, lot.getPendingAutoBid());
 
+	}
+	
+	@Test
+	@Tag("reserve")
+	void getWinner_isEmpty_whileAuctionIsRunning() {
+	    Lot lot = lotWithReserve(0.0);
+	    lot.placeBid(testBidService.getArbitraryAmountBid(lot, 20.0));
+	    assertTrue(lot.getWinner().isEmpty());
+	}
+
+	@Test
+	@Tag("reserve")
+	void getWinner_isEmpty_whenNobodyBid() throws IllegalAccessException {
+	    Lot lot = lotWithReserve(0.0);
+	    moveClockPastEnd(lot);
+	    assertTrue(lot.getWinner().isEmpty());
+	}
+
+	@Test
+	@Tag("reserve")
+	void leader_wins_atTheCurrentPrice_whenThereIsNoReserve() throws IllegalAccessException {
+	    Lot lot = lotWithReserve(0.0);
+	    Bid bid = testBidService.getArbitraryAmountBid(lot, 20.0);
+	    lot.placeBid(bid);                                      // price £5, secret max £20
+	    moveClockPastEnd(lot);
+	    assertEquals(bid.getBidder(), lot.getWinner().get());
+	    assertEquals(5.0, lot.getSalePrice().get());
+	}
+
+	@Test
+	@Tag("reserve")
+	void nobody_wins_whenLeadersMaximum_isBelowReserve() throws IllegalAccessException {
+	    Lot lot = lotWithReserve(50.0);
+	    lot.placeBid(testBidService.getArbitraryAmountBid(lot, 20.0));   // max £20 < reserve £50
+	    moveClockPastEnd(lot);
+	    assertTrue(lot.getWinner().isEmpty());
+	    assertTrue(lot.getSalePrice().isEmpty());
+	}
+
+	@Test
+	@Tag("reserve")
+	void leader_wins_andPaysReserve_whenMaximumCoversReserve() throws IllegalAccessException {
+	    Lot lot = lotWithReserve(50.0);
+	    Bid bid = testBidService.getArbitraryAmountBid(lot, 100.0);
+	    lot.placeBid(bid);                                      // price £5, secret max £100
+	    moveClockPastEnd(lot);
+	    assertEquals(bid.getBidder(), lot.getWinner().get());
+	    assertEquals(50.0, lot.getSalePrice().get());           // pays the reserve, not £5
+	}
+
+	@Test
+	@Tag("reserve")
+	void leader_paysCurrentPrice_whenItIsAlreadyAboveReserve() throws IllegalAccessException {
+	    Lot lot = lotWithReserve(50.0);
+	    lot.placeBid(testBidService.getArbitraryAmountBid(lot, 60.0));   // A: price £5, max £60
+	    Bid bidB = testBidService.getArbitraryAmountBid(lot, 80.0);
+	    lot.placeBid(bidB);                                              // B: price £65, max £80
+	    moveClockPastEnd(lot);
+	    assertEquals(bidB.getBidder(), lot.getWinner().get());
+	    assertEquals(65.0, lot.getSalePrice().get());
 	}
 
 	@Test
