@@ -93,4 +93,12 @@ public  class ExceptionsCreateor {
 	  
   }
   
+  public class LotHasNotStartedException extends BiddingSoftExceptions {
+	    private static final String throwableMsg = "lot startTime is after current time";
+	    private static final int id = 6;
+	    public LotHasNotStartedException() {
+	        super(id, new Throwable(throwableMsg));
+	    }
+	}
+  
 }

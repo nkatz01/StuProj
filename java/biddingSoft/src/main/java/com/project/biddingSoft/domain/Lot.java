@@ -171,6 +171,7 @@ public class Lot extends Storable {
 		this.autoExtendDuration = lotBuilder.autoExtendDuration;
 		this.ZONE = lotBuilder.ZONE;
 		clock = Clock.system(this.ZONE);
+		this.startTime = lotBuilder.startTime;
 		this.endTime = lotBuilder.endTime;
 		this.extendedEndtime = lotBuilder.extendedEndtime;
 		user.addLotToSet(this);
@@ -237,11 +238,13 @@ public class Lot extends Storable {
 			}
 
 		} catch (ExceptionsCreateor.LotHasEndedException e) {
-			throw e;
+		    throw e;
+		} catch (ExceptionsCreateor.LotHasNotStartedException e) {    // new
+		    throw e;
 		} catch (ExceptionsCreateor.BidTooLow e) {
-			throw e;
+		    throw e;
 		} catch (Exception e) {
-			return Optional.empty();
+		    return Optional.empty();
 		}
 
 		return Optional.of(this);// in order to allow one to use placeBid() in a 'chained' fashion
@@ -250,6 +253,8 @@ public class Lot extends Storable {
 
 	private void addBid(Bid bid) {
 		Instant now = Instant.now(clock);
+		if (!hasLotStarted(now))
+		    throw bidSoftExcepFactory.new LotHasNotStartedException();
 		try {
 			checkBidHighEnough(bid);
 
@@ -271,6 +276,10 @@ public class Lot extends Storable {
 
 	private boolean hasLotExpired(Instant now) {
 		return now.compareTo(extendedEndtime) >= 0;
+	}
+	
+	private boolean hasLotStarted(Instant now) {
+	    return now.compareTo(startTime) >= 0;
 	}
 
 	private void checkBidHighEnough(Bid bid) {
@@ -343,7 +352,8 @@ public class Lot extends Storable {
 		private Instant extendedEndtime;
 		private Set<Bid> bidSet;
 		private Instant endTime;
-
+		private Instant startTime = Instant.now();
+		
 		public LotBuilder description(String description) {
 			this.description = description;
 			return this;
@@ -362,7 +372,12 @@ public class Lot extends Storable {
 			this.reservePrice = reservePrice;
 			return this;
 		}
-
+		
+		public LotBuilder startTime(Instant startTime) {
+		    this.startTime = startTime;
+		    return this;
+		}
+		
 		public LotBuilder endTime(Instant endTime) {
 			this.endTime = endTime;
 			this.extendedEndtime = this.endTime;

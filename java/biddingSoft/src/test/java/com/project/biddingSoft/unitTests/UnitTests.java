@@ -14,8 +14,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -224,6 +224,18 @@ public class UnitTests {
 		assertEquals(FieldUtils.readField(lot, "endTime", true), FieldUtils.readField(lot, "extendedEndtime", true));
 	}
 
+	@Test
+	void placeBid_beforeStartTime_isRefused() {
+	    Lot lot = new Lot.LotBuilder(new HashSet<Bid>())
+	            .user(testUserService.getMeSimpleUser())
+	            .startTime(Instant.now().plus(Duration.ofDays(1)))
+	            .endTime(Instant.now().plus(Duration.ofDays(2)))
+	            .triggerDuration(Duration.ofMinutes(2)).autoExtendDuration(Duration.ofMinutes(5))
+	            .timeZone(ZoneId.systemDefault()).biddingIncrement(5.0).build();
+	    assertThrows(ExceptionsCreateor.LotHasNotStartedException.class,
+	            () -> lot.placeBid(testBidService.getOneIncrBid(lot)));
+	}
+	
 	@Test
 	void placeBid_equalOrAfterEndTime_ThrowsException() throws IllegalAccessException {
 		Lot lot = testLotService.getMeSimpleLot();
