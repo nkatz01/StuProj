@@ -251,6 +251,14 @@ public class UnitTests {
 	}
 
 	@Test
+	void placeBid_whenSomethingUnexpectedGoesWrong_throwsInsteadOfReturningEmpty() throws IllegalAccessException {
+	    Lot lot = testLotService.getMeSimpleLot();
+	    FieldUtils.writeDeclaredField(lot, "clock", null, true);    // simulate a bug: the lot has no clock
+	    assertThrows(NullPointerException.class,
+	            () -> lot.placeBid(testBidService.getOneIncrBid(lot)));
+	}
+	
+	@Test
 	void placeBidBefore_triggerDuration_EndTimeIsNotExtended() throws IllegalAccessException {
 		Lot lot = testLotService.getMeSimpleLot();
 		Instant endTime = lot.getEndTime();

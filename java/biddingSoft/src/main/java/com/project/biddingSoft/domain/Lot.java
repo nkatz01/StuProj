@@ -186,9 +186,9 @@ public class Lot extends Storable {
 	public Optional<Lot> placeBid(Bid bid) {
 		Objects.requireNonNull(bid);
 		bid.setAmount((((int) (bid.getAmount() / biddingIncrement)) * biddingIncrement));// in a real application we'd
-																							// want to relate back to
-																							// the bidder the modified
-																							// amount
+		// want to relate back to
+		// the bidder the modified
+		// amount
 		if (bid.getBidder().equals(this.user))
 			throw bidSoftExcepFactory.new BidderOwnsLot();
 		// if bidder bids against themselves and bid amount is higher than highestBid
@@ -197,54 +197,44 @@ public class Lot extends Storable {
 				&& (pendingAutoBid != null && bid.getAmount() <= pendingAutoBid.getAmount())))
 			throw bidSoftExcepFactory.new AlreadyLeadingBidder();
 
-		try {
-			// takes care of checking the timings, assuring bid is higher or equal to at
-			// least one biddingIncrement,
-			// and startingPrice (if there is one), and adding bid to bidList.
-			addBid(bid);
 
-			if (pendingAutoBid == null) {
-				if (leadingBidder != null && leadingBidder.equals(bid.getBidder())) {
-					pendingAutoBid = bid; // leader raising their own max: price unchanged
-				} else {
-					if (highestBid == 0.0 && startingPrice > 0.0)
-						highestBid = startingPrice; // first bid on a lot with a starting price
-					else
-						highestBid += biddingIncrement;
-					if (bid.getAmount() > highestBid) // bid more than one increment above: becomes the auto-bid
-						pendingAutoBid = bid;
-					leadingBidder = bid.getBidder();
-				}
-			} else {// there's already an pendingAutoBid in place
-				if (bid.getAmount() < pendingAutoBid.getAmount())
-					highestBid = bid.getAmount() + biddingIncrement;
-				else if (bid.getAmount() == pendingAutoBid.getAmount()) {
-					highestBid = pendingAutoBid.getAmount();
-					pendingAutoBid = null;
-					logger.info(ANSI_RED + "Your bid was accepted but equals an existing autobid" + ANSI_RESET);
+		// takes care of checking the timings, assuring bid is higher or equal to at
+		// least one biddingIncrement,
+		// and startingPrice (if there is one), and adding bid to bidList.
+		addBid(bid);
 
-				} else {// bid amount is higher than pendingAutoBid
-					if (leadingBidder.equals(bid.getBidder()))
-						logger.info(ANSI_RED + "Your increased pending auto bid has been accepted" + ANSI_RESET);
-					else
-						highestBid = pendingAutoBid.getAmount() + biddingIncrement;
-					leadingBidder = bid.getBidder();
-					if (bid.getAmount() <= highestBid)
-						pendingAutoBid = null;
-					else
-						pendingAutoBid = bid;
-
-				}
+		if (pendingAutoBid == null) {
+			if (leadingBidder != null && leadingBidder.equals(bid.getBidder())) {
+				pendingAutoBid = bid; // leader raising their own max: price unchanged
+			} else {
+				if (highestBid == 0.0 && startingPrice > 0.0)
+					highestBid = startingPrice; // first bid on a lot with a starting price
+				else
+					highestBid += biddingIncrement;
+				if (bid.getAmount() > highestBid) // bid more than one increment above: becomes the auto-bid
+					pendingAutoBid = bid;
+				leadingBidder = bid.getBidder();
 			}
+		} else {// there's already an pendingAutoBid in place
+			if (bid.getAmount() < pendingAutoBid.getAmount())
+				highestBid = bid.getAmount() + biddingIncrement;
+			else if (bid.getAmount() == pendingAutoBid.getAmount()) {
+				highestBid = pendingAutoBid.getAmount();
+				pendingAutoBid = null;
+				logger.info(ANSI_RED + "Your bid was accepted but equals an existing autobid" + ANSI_RESET);
 
-		} catch (ExceptionsCreateor.LotHasEndedException e) {
-		    throw e;
-		} catch (ExceptionsCreateor.LotHasNotStartedException e) {    // new
-		    throw e;
-		} catch (ExceptionsCreateor.BidTooLow e) {
-		    throw e;
-		} catch (Exception e) {
-		    return Optional.empty();
+			} else {// bid amount is higher than pendingAutoBid
+				if (leadingBidder.equals(bid.getBidder()))
+					logger.info(ANSI_RED + "Your increased pending auto bid has been accepted" + ANSI_RESET);
+				else
+					highestBid = pendingAutoBid.getAmount() + biddingIncrement;
+				leadingBidder = bid.getBidder();
+				if (bid.getAmount() <= highestBid)
+					pendingAutoBid = null;
+				else
+					pendingAutoBid = bid;
+
+			}
 		}
 
 		return Optional.of(this);// in order to allow one to use placeBid() in a 'chained' fashion
@@ -254,20 +244,17 @@ public class Lot extends Storable {
 	private void addBid(Bid bid) {
 		Instant now = Instant.now(clock);
 		if (!hasLotStarted(now))
-		    throw bidSoftExcepFactory.new LotHasNotStartedException();
-		try {
-			checkBidHighEnough(bid);
+			throw bidSoftExcepFactory.new LotHasNotStartedException();
 
-			if (!hasLotExpired(now))
-				bidSet.add(bid);
-			else
-				throw bidSoftExcepFactory.new LotHasEndedException();
+		checkBidHighEnough(bid);
 
-			if (isInTriggerPeriod(now))
-				extendedEndtime = extendedEndtime.plus(autoExtendDuration);
-		} catch (ExceptionsCreateor.BidTooLow e) {
-			throw e;
-		}
+		if (!hasLotExpired(now))
+			bidSet.add(bid);
+		else
+			throw bidSoftExcepFactory.new LotHasEndedException();
+
+		if (isInTriggerPeriod(now))
+			extendedEndtime = extendedEndtime.plus(autoExtendDuration);
 	}
 
 	private boolean isInTriggerPeriod(Instant now) {
