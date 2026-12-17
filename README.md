@@ -1,4 +1,9 @@
 # StuProj
+> 
+**Update, December 2026:** this BSc project (Birkbeck, 2021) is being cleaned up.
+> Done so far: bidding-rule bug fixes (each with a test written first), equality by
+> business id, reserve price and winner, tests running on an in-memory H2 database.
+> Still to come: REST API changes, repository layout and a new README.
 
 Author: Nuchem Katz
 13/5/2021
